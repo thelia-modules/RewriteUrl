@@ -16,6 +16,7 @@ use RewriteUrl\RewriteUrl;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\TheliaKernel;
 use Thelia\Model\ConfigQuery;
 use Thelia\Tools\URL;
 
@@ -28,20 +29,57 @@ class ConfigurationHook extends BaseHook
 {
     public static function getSubscribedHooks(): array
     {
+        // Core 3.5 groups the screens by trade: the links go to the Content menu and
+        // the Configuration card would be a duplicate. Older cores keep both.
+        $hasContentMenu = self::hasContentMenu();
+
         return [
-            'configuration.catalog-top' => [
-                ['type' => 'back', 'method' => 'onConfigurationCatalogTop'],
-            ],
+            ...($hasContentMenu ? [] : [
+                'configuration.catalog-top' => [
+                    ['type' => 'back', 'method' => 'onConfigurationCatalogTop'],
+                ],
+            ]),
             'module.configuration' => [
                 ['type' => 'back', 'method' => 'onModuleConfiguration'],
             ],
             'module.config-js' => [
                 ['type' => 'back', 'method' => 'onModuleConfigurationJavascript'],
             ],
-            'main.top-menu-tools' => [
-                ['type' => 'back', 'method' => 'onMainTopMenuTools'],
-            ],
+            ...($hasContentMenu ? [
+                'main.top-menu-content' => [
+                    ['type' => 'back', 'method' => 'onMainTopMenuContent'],
+                ],
+            ] : [
+                'main.top-menu-tools' => [
+                    ['type' => 'back', 'method' => 'onMainTopMenuTools'],
+                ],
+            ]),
         ];
+    }
+
+    private static function hasContentMenu(): bool
+    {
+        return version_compare(TheliaKernel::THELIA_VERSION, '3.5.0', '>=');
+    }
+
+    public function onMainTopMenuContent(HookRenderBlockEvent $event): void
+    {
+        $event->add(
+            [
+                'id' => 'content_menu_rewriteurl',
+                'class' => '',
+                'url' => URL::getInstance()?->absoluteUrl('/admin/module/RewriteUrl'),
+                'title' => $this->trans('URL rewriting', [], RewriteUrl::MODULE_DOMAIN),
+            ],
+        );
+        $event->add(
+            [
+                'id' => 'content_menu_rewriteurl_error',
+                'class' => '',
+                'url' => URL::getInstance()?->absoluteUrl('/admin/module/RewriteUrl/manageErrorUrl'),
+                'title' => $this->trans('404 errors', [], RewriteUrl::MODULE_DOMAIN),
+            ],
+        );
     }
 
     public function onModuleConfiguration(HookRenderEvent $event): void
