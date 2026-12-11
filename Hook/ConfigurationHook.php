@@ -16,6 +16,7 @@ use RewriteUrl\RewriteUrl;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\TheliaKernel;
 use Thelia\Model\ConfigQuery;
 use Thelia\Tools\URL;
 
@@ -28,6 +29,8 @@ class ConfigurationHook extends BaseHook
 {
     public static function getSubscribedHooks(): array
     {
+        // All hooks are always declared: the core keeps the module_hook rows of an upgraded shop,
+        // so the version check lives in the methods (Tools and card before 3.5, Content from 3.5).
         return [
             'configuration.catalog-top' => [
                 ['type' => 'back', 'method' => 'onConfigurationCatalogTop'],
@@ -41,7 +44,39 @@ class ConfigurationHook extends BaseHook
             'main.top-menu-tools' => [
                 ['type' => 'back', 'method' => 'onMainTopMenuTools'],
             ],
+            'main.top-menu-content' => [
+                ['type' => 'back', 'method' => 'onMainTopMenuContent'],
+            ],
         ];
+    }
+
+    private static function hasContentMenu(): bool
+    {
+        return version_compare(TheliaKernel::THELIA_VERSION, '3.5.0', '>=');
+    }
+
+    public function onMainTopMenuContent(HookRenderBlockEvent $event): void
+    {
+        if (!self::hasContentMenu()) {
+            return;
+        }
+
+        $event->add(
+            [
+                'id' => 'content_menu_rewriteurl',
+                'class' => '',
+                'url' => URL::getInstance()?->absoluteUrl('/admin/module/RewriteUrl'),
+                'title' => $this->trans('URL rewriting', [], RewriteUrl::MODULE_DOMAIN),
+            ],
+        );
+        $event->add(
+            [
+                'id' => 'content_menu_rewriteurl_error',
+                'class' => '',
+                'url' => URL::getInstance()?->absoluteUrl('/admin/module/RewriteUrl/manageErrorUrl'),
+                'title' => $this->trans('404 errors', [], RewriteUrl::MODULE_DOMAIN),
+            ],
+        );
     }
 
     public function onModuleConfiguration(HookRenderEvent $event): void
@@ -74,6 +109,10 @@ class ConfigurationHook extends BaseHook
 
     public function onConfigurationCatalogTop(HookRenderEvent $event): void
     {
+        if (self::hasContentMenu()) {
+            return;
+        }
+
         $event->add($this->render(
             'configuration-catalog.'.$this->getParser()->getFileExtension()
         ));
@@ -81,6 +120,10 @@ class ConfigurationHook extends BaseHook
 
     public function onMainTopMenuTools(HookRenderBlockEvent $event)
     {
+        if (self::hasContentMenu()) {
+            return;
+        }
+
         $event->add(
             [
                 'id' => 'tools_menu_rewriteurl',
