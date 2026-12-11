@@ -4,6 +4,7 @@ return array(
     'At least one GET parameter is required.' => 'Au moins un paramètre GET est requis.',
     'Get Params' => 'Paramètres GET',
     '404 errors' => 'Erreurs 404',
+    'URLs not rewritten' => 'URL non réécrites',
     'URL rewriting' => 'Réécriture des URL',
     'Global URL Rewriting' => 'Ré-écritures URL globales',
     'Manage 404 Errors Url' => 'Gestion des Urls en erreurs 404',

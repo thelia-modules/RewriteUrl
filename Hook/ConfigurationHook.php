@@ -77,6 +77,14 @@ class ConfigurationHook extends BaseHook
                 'title' => $this->trans('404 errors', [], RewriteUrl::MODULE_DOMAIN),
             ],
         );
+        $event->add(
+            [
+                'id' => 'content_menu_rewriteurl_not_rewritten',
+                'class' => '',
+                'url' => URL::getInstance()?->absoluteUrl('/admin/list-notrewritenurls'),
+                'title' => $this->trans('URLs not rewritten', [], RewriteUrl::MODULE_DOMAIN),
+            ],
+        );
     }
 
     public function onModuleConfiguration(HookRenderEvent $event): void
