@@ -29,31 +29,24 @@ class ConfigurationHook extends BaseHook
 {
     public static function getSubscribedHooks(): array
     {
-        // Core 3.5 groups the screens by trade: the links go to the Content menu and
-        // the Configuration card would be a duplicate. Older cores keep both.
-        $hasContentMenu = self::hasContentMenu();
-
+        // All hooks are always declared: the core keeps the module_hook rows of an upgraded shop,
+        // so the version check lives in the methods (Tools and card before 3.5, Content from 3.5).
         return [
-            ...($hasContentMenu ? [] : [
-                'configuration.catalog-top' => [
-                    ['type' => 'back', 'method' => 'onConfigurationCatalogTop'],
-                ],
-            ]),
+            'configuration.catalog-top' => [
+                ['type' => 'back', 'method' => 'onConfigurationCatalogTop'],
+            ],
             'module.configuration' => [
                 ['type' => 'back', 'method' => 'onModuleConfiguration'],
             ],
             'module.config-js' => [
                 ['type' => 'back', 'method' => 'onModuleConfigurationJavascript'],
             ],
-            ...($hasContentMenu ? [
-                'main.top-menu-content' => [
-                    ['type' => 'back', 'method' => 'onMainTopMenuContent'],
-                ],
-            ] : [
-                'main.top-menu-tools' => [
-                    ['type' => 'back', 'method' => 'onMainTopMenuTools'],
-                ],
-            ]),
+            'main.top-menu-tools' => [
+                ['type' => 'back', 'method' => 'onMainTopMenuTools'],
+            ],
+            'main.top-menu-content' => [
+                ['type' => 'back', 'method' => 'onMainTopMenuContent'],
+            ],
         ];
     }
 
@@ -64,6 +57,10 @@ class ConfigurationHook extends BaseHook
 
     public function onMainTopMenuContent(HookRenderBlockEvent $event): void
     {
+        if (!self::hasContentMenu()) {
+            return;
+        }
+
         $event->add(
             [
                 'id' => 'content_menu_rewriteurl',
@@ -112,6 +109,10 @@ class ConfigurationHook extends BaseHook
 
     public function onConfigurationCatalogTop(HookRenderEvent $event): void
     {
+        if (self::hasContentMenu()) {
+            return;
+        }
+
         $event->add($this->render(
             'configuration-catalog.'.$this->getParser()->getFileExtension()
         ));
@@ -119,6 +120,10 @@ class ConfigurationHook extends BaseHook
 
     public function onMainTopMenuTools(HookRenderBlockEvent $event)
     {
+        if (self::hasContentMenu()) {
+            return;
+        }
+
         $event->add(
             [
                 'id' => 'tools_menu_rewriteurl',
