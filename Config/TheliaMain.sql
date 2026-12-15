@@ -74,6 +74,7 @@ CREATE TABLE `rewriteurl_error_url`
     `created_at` DATETIME,
     `updated_at` DATETIME,
     PRIMARY KEY (`id`),
+    INDEX `idx_rewriteurl_error_url_url_source` (`url_source`(255)),
     INDEX `fi_riteurl_error_url_param_FK_id` (`rewriteurl_rule_id`),
     CONSTRAINT `rewriteurl_error_url_param_FK_id`
         FOREIGN KEY (`rewriteurl_rule_id`)

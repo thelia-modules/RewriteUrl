@@ -22,6 +22,17 @@ use Thelia\Tools\URL;
 
 class KernelExceptionListener implements EventSubscriberInterface
 {
+    /**
+     * Extensions of static files. A 404 on such a path is a missing asset (a crawler, a
+     * stale page, a browser asking for a favicon), not a page worth redirecting: it is
+     * still answered with a 404, but not recorded in the error url report, which would
+     * otherwise fill with thousands of rows and cost two writes per request.
+     */
+    public const STATIC_FILE_EXTENSIONS = [
+        'avif', 'bmp', 'css', 'eot', 'gif', 'ico', 'jpeg', 'jpg', 'js', 'json', 'map', 'mjs',
+        'otf', 'png', 'svg', 'ttf', 'webmanifest', 'webp', 'woff', 'woff2',
+    ];
+
     public function __construct(
         protected RequestStack $requestStack,
         protected LoggerInterface $logger,
@@ -51,7 +62,9 @@ class KernelExceptionListener implements EventSubscriberInterface
 
         $pathInfo = $request instanceof TheliaRequest ? $request->getRealPathInfo() : $request->getPathInfo();
 
-        $this->recordErrorUrl($request, $pathInfo);
+        if (!self::isStaticFilePath($pathInfo)) {
+            $this->recordErrorUrl($request, $pathInfo);
+        }
 
         // Check RewriteUrl text rules
         $textRule = RewriteurlRuleQuery::create()
@@ -77,6 +90,11 @@ class KernelExceptionListener implements EventSubscriberInterface
                 return;
             }
         }
+    }
+
+    public static function isStaticFilePath(string $pathInfo): bool
+    {
+        return \in_array(strtolower(pathinfo($pathInfo, PATHINFO_EXTENSION)), self::STATIC_FILE_EXTENSIONS, true);
     }
 
     /**
