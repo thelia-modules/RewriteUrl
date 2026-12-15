@@ -57,3 +57,11 @@ BackOffice :
 #### In the module configuration
 
 ![RewriteUrl](https://github.com/thelia-modules/RewriteUrl/blob/master/screenshot/screenshot-3.png)
+## 404 report
+
+* The 404 of static file paths (images, fonts, scripts, styles, `.json`, `.map`, `.ico`...) are answered as before but no longer recorded. The list is `KernelExceptionListener::STATIC_FILE_EXTENSIONS`.
+* Purge the recorded 404 not hit for a while (urls attached to a rule are kept):
+
+```
+php Thelia rewriteurl:purge-error-urls --days=90 --dry-run
+```
