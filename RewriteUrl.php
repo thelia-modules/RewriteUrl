@@ -13,6 +13,7 @@
 namespace RewriteUrl;
 
 use Propel\Runtime\Connection\ConnectionInterface;
+use Propel\Runtime\Propel;
 use RewriteUrl\Model\RewriteurlRuleQuery;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
@@ -70,10 +71,6 @@ class RewriteUrl extends BaseModule
     {
         $finder = (new Finder())->files()->name('#.*?\.sql#')->sortByName()->in(self::UPDATE_PATH);
 
-        if ($finder->count() === 0) {
-            return;
-        }
-
         $database = new Database($con);
 
         /** @var \Symfony\Component\Finder\SplFileInfo $updateSQLFile */
@@ -82,6 +79,8 @@ class RewriteUrl extends BaseModule
                 $database->insertSql(null, [$updateSQLFile->getPathname()]);
             }
         }
+
+        $this->ensureErrorUrlSourceIndex($con ?? Propel::getConnection(RewritingUrlTableMap::DATABASE_NAME));
 
         /*
          * Fix for urls that redirect on itself
@@ -101,6 +100,32 @@ class RewriteUrl extends BaseModule
 
             $url->setRedirected(($parent === null) ? null : $parent->getId())->save();
         }
+    }
+
+    /**
+     * Indexes rewriteurl_error_url.url_source, which is read on every 404.
+     *
+     * Plain SQL cannot do it twice: MySQL has no ADD INDEX IF NOT EXISTS, and an index
+     * created by hand has a name of its own. So the table is asked whether any index
+     * already starts with url_source, whatever its name, before one is added.
+     */
+    private function ensureErrorUrlSourceIndex(ConnectionInterface $con): void
+    {
+        $statement = $con->prepare(
+            'SELECT 1 FROM information_schema.STATISTICS'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table'
+            . ' AND COLUMN_NAME = :column AND SEQ_IN_INDEX = 1 LIMIT 1'
+        );
+        $statement->execute([':table' => 'rewriteurl_error_url', ':column' => 'url_source']);
+
+        if (false !== $statement->fetchColumn()) {
+            return;
+        }
+
+        $con->exec(
+            'ALTER TABLE `rewriteurl_error_url`'
+            . ' ADD INDEX `idx_rewriteurl_error_url_url_source` (`url_source`(255))'
+        );
     }
 
     /**

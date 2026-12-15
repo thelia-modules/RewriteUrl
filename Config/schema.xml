@@ -42,6 +42,10 @@
         <column name="rewriteurl_rule_id" type="INTEGER" />
         <behavior name="timestampable" />
 
+        <index name="idx_rewriteurl_error_url_url_source">
+            <index-column name="url_source" size="255" />
+        </index>
+
         <foreign-key foreignTable="rewriteurl_rule" name="rewriteurl_error_url_param_FK_id" onDelete="CASCADE">
             <reference foreign="id" local="rewriteurl_rule_id" />
         </foreign-key>
