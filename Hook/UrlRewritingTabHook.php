@@ -90,7 +90,7 @@ class UrlRewritingTabHook extends BaseHook
     }
 
     /**
-     * @return list<array{id: int, locale: string, lang: string, url: string, redirected: ?string, httpcode: int}>
+     * @return list<array{id: int, locale: string, lang: string, url: string, redirected: ?int, redirected_url: ?string, httpcode: int}>
      */
     private function collectUrls(string $view, int $viewId, bool $redirected): array
     {
@@ -117,6 +117,7 @@ class UrlRewritingTabHook extends BaseHook
                 'lang' => explode('_', $locale)[0],
                 'url' => (string) $url->getUrl(),
                 'redirected' => $url->getRedirected(),
+                'redirected_url' => $redirected ? RewritingUrlQuery::create()->findPk($url->getRedirected())?->getUrl() : null,
                 'httpcode' => $httpcode,
             ];
         }
