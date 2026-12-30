@@ -60,6 +60,7 @@ BackOffice :
 ## 404 report
 
 * The 404 of static file paths (images, fonts, scripts, styles, `.json`, `.map`, `.ico`...) are answered as before but no longer recorded. The list is `KernelExceptionListener::STATIC_FILE_EXTENSIONS`.
+* The 404 under `/admin` and `/api` are not recorded either.
 * Purge the recorded 404 not hit for a while (urls attached to a rule are kept):
 
 ```

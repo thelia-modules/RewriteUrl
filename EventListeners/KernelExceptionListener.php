@@ -33,6 +33,12 @@ class KernelExceptionListener implements EventSubscriberInterface
         'otf', 'png', 'svg', 'ttf', 'webmanifest', 'webp', 'woff', 'woff2',
     ];
 
+    /**
+     * The back office and the API: no visitor follows a link to them, so a 404 there is a
+     * robot or a mistyped address, never a page to redirect. Not recorded either.
+     */
+    public const UNRECORDED_PATH_PREFIXES = ['/admin', '/api'];
+
     public function __construct(
         protected RequestStack $requestStack,
         protected LoggerInterface $logger,
@@ -62,7 +68,7 @@ class KernelExceptionListener implements EventSubscriberInterface
 
         $pathInfo = $request instanceof TheliaRequest ? $request->getRealPathInfo() : $request->getPathInfo();
 
-        if (!self::isStaticFilePath($pathInfo)) {
+        if (!self::isStaticFilePath($pathInfo) && !self::isBackOfficeOrApiPath($pathInfo)) {
             $this->recordErrorUrl($request, $pathInfo);
         }
 
@@ -95,6 +101,22 @@ class KernelExceptionListener implements EventSubscriberInterface
     public static function isStaticFilePath(string $pathInfo): bool
     {
         return \in_array(strtolower(pathinfo($pathInfo, PATHINFO_EXTENSION)), self::STATIC_FILE_EXTENSIONS, true);
+    }
+
+    /**
+     * Read on the decoded path, as the router does. "/administration.html" is a page of the shop.
+     */
+    public static function isBackOfficeOrApiPath(string $pathInfo): bool
+    {
+        $path = rawurldecode($pathInfo);
+
+        foreach (self::UNRECORDED_PATH_PREFIXES as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix.'/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
