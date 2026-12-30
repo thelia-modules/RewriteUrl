@@ -72,6 +72,51 @@ final class RedirectionScreensTest extends WebIntegrationTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function recordedPaths(): iterable
+    {
+        yield 'a page' => ['/old-page.html', '/old-page.html'];
+        yield 'two slashes' => ['//other.example/page', '//other.example/page'];
+        yield 'a backslash' => ['/\\other.example/page', '/\\other.example/page'];
+        yield 'a scheme' => ['javascript:alert(1)', '/javascript:alert(1)'];
+        yield 'a scheme after a slash' => ['/https://other.example/', '/https://other.example/'];
+        yield 'an address' => ['https://other.example/', '/https://other.example/'];
+        yield 'an encoded path' => ['/caf%C3%A9%20%22noir%22%3Fa', '/caf%C3%A9%20%22noir%22%3Fa'];
+        yield 'markup' => ['/"><b>x</b>', '/"><b>x</b>'];
+    }
+
+    #[DataProvider('recordedPaths')]
+    public function testTheAddressOfTheListOpensThePageOfTheShop(string $recorded, string $path): void
+    {
+        self::assertSame(['http://localhost'.$path], $this->linksOfTheListFor($recorded));
+    }
+
+    public function testTheAddressKeepsTheFolderOfTheShop(): void
+    {
+        $server = ['SCRIPT_FILENAME' => '/var/www/shop/index.php', 'SCRIPT_NAME' => '/shop/index.php'];
+
+        self::assertSame(['http://localhost/shop/old-page.html'], $this->linksOfTheListFor('/old-page.html', '/shop', $server));
+    }
+
+    /**
+     * @param array<string, string> $server
+     *
+     * @return list<string>
+     */
+    private function linksOfTheListFor(string $recorded, string $folder = '', array $server = []): array
+    {
+        RewriteurlErrorUrlQuery::create()->deleteAll();
+        (new RewriteurlErrorUrl())->setUrlSource($recorded)->setUserAgent('test')->setCount(1)->save();
+
+        $this->signIn();
+        $this->client->request('GET', $folder.self::ERRORS_URL, [], [], $server);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+
+        return $this->client->getCrawler()->filter('td a[target="_blank"]')->extract(['href']);
+    }
+
+    /**
      * @return iterable<string, array{string, bool}>
      */
     public static function missingPages(): iterable

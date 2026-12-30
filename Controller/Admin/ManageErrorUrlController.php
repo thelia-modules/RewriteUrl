@@ -59,6 +59,7 @@ class ManageErrorUrlController extends BaseAdminController
             $errorUrls[] = [
                 'ID' => $errorUrl->getId(),
                 'URL_SOURCE' => $errorUrl->getUrlSource(),
+                'URL' => $this->shopUrl((string) $errorUrl->getUrlSource()),
                 'USER_AGENT' => $errorUrl->getUserAgent(),
                 'COUNT' => $errorUrl->getCount(),
                 'UPDATED_AT' => $errorUrl->getUpdatedAt(),
@@ -73,6 +74,17 @@ class ManageErrorUrlController extends BaseAdminController
             'pageCount' => (int) ceil(max(1, $total) / $limit),
             'updateForm' => $this->createForm(UpdateRewriteUrlForm::getName())->getForm()->createView(),
         ]);
+    }
+
+    /**
+     * The page of the shop at a recorded path. The path follows the address of the shop as it was requested,
+     * so it is always read as a path, whatever it starts with.
+     */
+    private function shopUrl(string $path): string
+    {
+        $path = str_starts_with($path, '/') ? substr($path, 1) : $path;
+
+        return rtrim((string) URL::getInstance()?->absoluteUrl('/'), '/').'/'.$path;
     }
 
     #[Route('/update/{id}', name: 'update', methods: ['POST'])]

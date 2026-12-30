@@ -45,7 +45,7 @@
                             title="{{ 'Sources'|trans({}, d) }}">{{ 'Sources'|trans({}, d) }}</button>
                 {% endset %}
                 {% set table_rows = table_rows|merge([{
-                    'url_source': '<a href="/' ~ error.URL_SOURCE|e ~ '" target="_blank">' ~ error.URL_SOURCE|e ~ '</a>',
+                    'url_source': '<a href="' ~ error.URL|e ~ '" target="_blank">' ~ error.URL_SOURCE|e ~ '</a>',
                     'user_agent': '<span class="d-inline-block text-truncate align-bottom" style="max-width: 16rem" title="' ~ error.USER_AGENT|e ~ '">' ~ error.USER_AGENT|e ~ '</span>',
                     'count':      error.COUNT,
                     'updated_at': error.UPDATED_AT ? error.UPDATED_AT|date('d/m/y') : '',
